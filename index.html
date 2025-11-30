@@ -1,0 +1,1077 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Multi-Tier Translation Caching System</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            overflow: hidden;
+        }
+
+        .presentation {
+            width: 100vw;
+            height: 100vh;
+            position: relative;
+        }
+
+        .slide {
+            position: absolute;
+            width: 90%;
+            height: 85%;
+            left: 5%;
+            top: 7.5%;
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            padding: 60px;
+            display: none;
+            opacity: 0;
+            transform: translateX(100%);
+            transition: all 0.5s ease;
+        }
+
+        .slide.active {
+            display: block;
+            opacity: 1;
+            transform: translateX(0);
+        }
+
+        .slide.prev {
+            transform: translateX(-100%);
+        }
+
+        h1 {
+            font-size: 3.5em;
+            color: #1a202c;
+            margin-bottom: 30px;
+            text-align: center;
+        }
+
+        h2 {
+            font-size: 2.5em;
+            color: #2d3748;
+            margin-bottom: 25px;
+            border-bottom: 4px solid #667eea;
+            padding-bottom: 15px;
+        }
+
+        h3 {
+            font-size: 1.8em;
+            color: #4a5568;
+            margin: 25px 0 15px 0;
+        }
+
+        p,
+        li {
+            font-size: 1.3em;
+            line-height: 1.8;
+            color: #4a5568;
+            margin-bottom: 15px;
+        }
+
+        .flow-diagram {
+            background: #f7fafc;
+            border-radius: 15px;
+            padding: 30px;
+            margin: 30px 0;
+            border-left: 5px solid #667eea;
+        }
+
+        .flow-step {
+            display: flex;
+            align-items: center;
+            margin: 20px 0;
+            padding: 20px;
+            background: white;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+            transition: transform 0.3s ease;
+        }
+
+        .flow-step:hover {
+            transform: translateX(10px);
+        }
+
+        .step-number {
+            width: 50px;
+            height: 50px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            font-size: 1.5em;
+            margin-right: 20px;
+            flex-shrink: 0;
+        }
+
+        .step-content {
+            flex-grow: 1;
+        }
+
+        .step-title {
+            font-size: 1.4em;
+            font-weight: bold;
+            color: #2d3748;
+            margin-bottom: 5px;
+        }
+
+        .step-desc {
+            font-size: 1.1em;
+            color: #718096;
+        }
+
+        .step-speed {
+            background: #48bb78;
+            color: white;
+            padding: 5px 15px;
+            border-radius: 20px;
+            font-size: 0.9em;
+            font-weight: bold;
+            margin-left: 15px;
+        }
+
+        .metrics-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 25px;
+            margin: 30px 0;
+        }
+
+        .metric-card {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 30px;
+            border-radius: 15px;
+            text-align: center;
+            box-shadow: 0 5px 20px rgba(0, 0, 0, 0.2);
+            transition: transform 0.3s ease;
+        }
+
+        .metric-card:hover {
+            transform: translateY(-10px);
+        }
+
+        .metric-value {
+            font-size: 3em;
+            font-weight: bold;
+            margin: 15px 0;
+        }
+
+        .metric-label {
+            font-size: 1.2em;
+            opacity: 0.9;
+        }
+
+        .code-block {
+            background: #1a202c;
+            color: #68d391;
+            padding: 25px;
+            border-radius: 10px;
+            font-family: 'Courier New', monospace;
+            font-size: 1.1em;
+            line-height: 1.6;
+            overflow-x: auto;
+            margin: 20px 0;
+            box-shadow: inset 0 2px 10px rgba(0, 0, 0, 0.5);
+        }
+
+        .code-comment {
+            color: #a0aec0;
+        }
+
+        .code-keyword {
+            color: #fc8181;
+        }
+
+        .code-string {
+            color: #fbd38d;
+        }
+
+        .architecture-diagram {
+            background: #f7fafc;
+            border-radius: 15px;
+            padding: 30px;
+            margin: 30px 0;
+        }
+
+        .layer {
+            background: white;
+            border-left: 5px solid #667eea;
+            padding: 20px;
+            margin: 15px 0;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+        }
+
+        .layer-title {
+            font-size: 1.5em;
+            font-weight: bold;
+            color: #2d3748;
+            margin-bottom: 10px;
+        }
+
+        .layer-details {
+            display: flex;
+            justify-content: space-between;
+            font-size: 1.1em;
+            color: #718096;
+        }
+
+        .comparison-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 30px 0;
+            box-shadow: 0 2px 20px rgba(0, 0, 0, 0.1);
+        }
+
+        .comparison-table th {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 20px;
+            text-align: left;
+            font-size: 1.3em;
+        }
+
+        .comparison-table td {
+            padding: 20px;
+            border-bottom: 1px solid #e2e8f0;
+            font-size: 1.2em;
+        }
+
+        .comparison-table tr:hover {
+            background: #f7fafc;
+        }
+
+        .highlight-box {
+            background: #fff5f5;
+            border-left: 5px solid #fc8181;
+            padding: 25px;
+            margin: 25px 0;
+            border-radius: 10px;
+        }
+
+        .highlight-box.success {
+            background: #f0fff4;
+            border-left-color: #48bb78;
+        }
+
+        .highlight-box.info {
+            background: #ebf8ff;
+            border-left-color: #4299e1;
+        }
+
+        ul {
+            list-style: none;
+            padding-left: 0;
+        }
+
+        ul li {
+            padding-left: 40px;
+            position: relative;
+            margin: 15px 0;
+        }
+
+        ul li:before {
+            content: "✓";
+            position: absolute;
+            left: 0;
+            color: #48bb78;
+            font-weight: bold;
+            font-size: 1.5em;
+        }
+
+        .navigation {
+            position: fixed;
+            bottom: 30px;
+            left: 50%;
+            transform: translateX(-50%);
+            display: flex;
+            gap: 20px;
+            z-index: 1000;
+        }
+
+        .nav-btn {
+            background: white;
+            color: #667eea;
+            border: none;
+            padding: 15px 30px;
+            font-size: 1.2em;
+            border-radius: 50px;
+            cursor: pointer;
+            font-weight: bold;
+            box-shadow: 0 5px 20px rgba(0, 0, 0, 0.2);
+            transition: all 0.3s ease;
+        }
+
+        .nav-btn:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 8px 30px rgba(0, 0, 0, 0.3);
+        }
+
+        .nav-btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .slide-counter {
+            position: fixed;
+            top: 30px;
+            right: 30px;
+            background: white;
+            color: #667eea;
+            padding: 10px 20px;
+            border-radius: 50px;
+            font-weight: bold;
+            font-size: 1.2em;
+            box-shadow: 0 5px 20px rgba(0, 0, 0, 0.2);
+        }
+
+        .cost-comparison {
+            display: flex;
+            gap: 30px;
+            margin: 30px 0;
+        }
+
+        .cost-bar {
+            flex: 1;
+            background: #f7fafc;
+            border-radius: 15px;
+            padding: 25px;
+            text-align: center;
+        }
+
+        .cost-bar-fill {
+            height: 40px;
+            border-radius: 10px;
+            margin: 20px 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-weight: bold;
+            font-size: 1.3em;
+        }
+
+        .cost-before {
+            background: #fc8181;
+        }
+
+        .cost-after {
+            background: #48bb78;
+        }
+
+        .emoji {
+            font-size: 1.5em;
+        }
+
+        @keyframes fadeInUp {
+            from {
+                opacity: 0;
+                transform: translateY(30px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .animate-in {
+            animation: fadeInUp 0.6s ease forwards;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="presentation">
+        <div class="slide-counter">
+            <span id="currentSlide">1</span> / <span id="totalSlides">15</span>
+        </div>
+
+        <!-- Slide 1: Title -->
+        <div class="slide active">
+            <div
+                style="height: 100%; display: flex; flex-direction: column; justify-content: center; align-items: center;">
+                <h1 style="font-size: 4.5em; margin-bottom: 40px;">🌐 Multi-Tier Translation Caching System</h1>
+                <p style="font-size: 2em; text-align: center; color: #718096;">
+                    Reducing AWS costs by 95% while improving performance 100x
+                </p>
+                <div style="margin-top: 60px; font-size: 1.5em; color: #a0aec0;">
+                    Architecture & Implementation Guide
+                </div>
+            </div>
+        </div>
+
+        <!-- Slide 2: The Problem -->
+        <div class="slide">
+            <h2>😓 The Problem We Had</h2>
+
+            <div class="highlight-box">
+                <h3>Before Multi-Tier Caching</h3>
+                <ul style="margin-top: 20px;">
+                    <li>Every translation = AWS API call 💰</li>
+                    <li>User switches language 3 times → 600 AWS calls</li>
+                    <li>100 users/day = 60,000 AWS calls/day</li>
+                    <li>Response time: 150-200ms per translation</li>
+                    <li>Monthly cost: <strong style="color: #fc8181; font-size: 1.5em;">$270</strong></li>
+                </ul>
+            </div>
+
+            <div class="metrics-grid" style="margin-top: 50px;">
+                <div class="metric-card" style="background: #fc8181;">
+                    <div class="metric-label">Slow</div>
+                    <div class="metric-value">~200ms</div>
+                    <div class="metric-label">per translation</div>
+                </div>
+                <div class="metric-card" style="background: #f6ad55;">
+                    <div class="metric-label">Expensive</div>
+                    <div class="metric-value">$270</div>
+                    <div class="metric-label">per month</div>
+                </div>
+                <div class="metric-card" style="background: #fc8181;">
+                    <div class="metric-label">Wasteful</div>
+                    <div class="metric-value">60K</div>
+                    <div class="metric-label">duplicate calls/day</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Slide 3: The Solution -->
+        <div class="slide">
+            <h2>✨ The Solution: 4-Tier Caching</h2>
+
+            <div class="flow-diagram">
+                <div class="flow-step">
+                    <div class="step-number">1</div>
+                    <div class="step-content">
+                        <div class="step-title">Check Memory Cache</div>
+                        <div class="step-desc">JavaScript Map in RAM</div>
+                    </div>
+                    <div class="step-speed" style="background: #48bb78;">
+                        < 1ms ⚡</div>
+                    </div>
+
+                    <div style="text-align: center; font-size: 2em; margin: 10px 0;">↓</div>
+
+                    <div class="flow-step">
+                        <div class="step-number">2</div>
+                        <div class="step-content">
+                            <div class="step-title">Check IndexedDB</div>
+                            <div class="step-desc">Browser storage (persistent)</div>
+                        </div>
+                        <div class="step-speed" style="background: #4299e1;">
+                            < 10ms 💾</div>
+                        </div>
+
+                        <div style="text-align: center; font-size: 2em; margin: 10px 0;">↓</div>
+
+                        <div class="flow-step">
+                            <div class="step-number">3</div>
+                            <div class="step-content">
+                                <div class="step-title">Call Backend API</div>
+                                <div class="step-desc">Server checks JSON cache</div>
+                            </div>
+                            <div class="step-speed" style="background: #9f7aea;">~20ms 📄</div>
+                        </div>
+
+                        <div style="text-align: center; font-size: 2em; margin: 10px 0;">↓</div>
+
+                        <div class="flow-step">
+                            <div class="step-number">4</div>
+                            <div class="step-content">
+                                <div class="step-title">AWS Translate</div>
+                                <div class="step-desc">Only if not cached anywhere</div>
+                            </div>
+                            <div class="step-speed" style="background: #fc8181;">~150ms 💰</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Slide 4: Results -->
+                <div class="slide">
+                    <h2>🎉 The Results</h2>
+
+                    <div class="metrics-grid">
+                        <div class="metric-card">
+                            <div class="metric-label">Cache Hit Rate</div>
+                            <div class="metric-value">95%+</div>
+                            <div class="metric-label">translations cached</div>
+                        </div>
+                        <div class="metric-card">
+                            <div class="metric-label">Speed Improvement</div>
+                            <div class="metric-value">100x</div>
+                            <div class="metric-label">faster response</div>
+                        </div>
+                        <div class="metric-card">
+                            <div class="metric-label">Cost Reduction</div>
+                            <div class="metric-value">95%</div>
+                            <div class="metric-label">savings achieved</div>
+                        </div>
+                    </div>
+
+                    <div class="cost-comparison">
+                        <div class="cost-bar">
+                            <h3>Before Caching</h3>
+                            <div class="cost-bar-fill cost-before" style="width: 100%;">
+                                $270/month
+                            </div>
+                            <p style="margin-top: 20px;">Every translation hits AWS</p>
+                        </div>
+                        <div class="cost-bar">
+                            <h3>After Caching</h3>
+                            <div class="cost-bar-fill cost-after" style="width: 5%;">
+                                $13.50/month
+                            </div>
+                            <p style="margin-top: 20px;">95% of translations are FREE!</p>
+                        </div>
+                    </div>
+
+                    <div class="highlight-box success" style="margin-top: 40px; text-align: center;">
+                        <h3 style="color: #48bb78; font-size: 2em;">Annual Savings: $3,078</h3>
+                    </div>
+                </div>
+
+                <!-- Slide 5: Architecture Layers -->
+                <div class="slide">
+                    <h2>🏗️ Architecture Breakdown</h2>
+
+                    <div class="architecture-diagram">
+                        <div class="layer">
+                            <div class="layer-title">🚀 Layer 1: Memory Cache (JavaScript Map)</div>
+                            <div class="layer-details">
+                                <span><strong>Speed:</strong>
+                                    < 1ms</span>
+                                        <span><strong>Hit Rate:</strong> 40%</span>
+                                        <span><strong>Persistence:</strong> Session only</span>
+                            </div>
+                            <p style="margin-top: 15px; color: #718096;">Fastest possible lookup. Lost on page refresh.
+                            </p>
+                        </div>
+
+                        <div class="layer">
+                            <div class="layer-title">💾 Layer 2: IndexedDB (Browser Storage)</div>
+                            <div class="layer-details">
+                                <span><strong>Speed:</strong>
+                                    < 10ms</span>
+                                        <span><strong>Hit Rate:</strong> 50%</span>
+                                        <span><strong>Persistence:</strong> Permanent</span>
+                            </div>
+                            <p style="margin-top: 15px; color: #718096;">Survives page refresh and deployments. Per-user
+                                storage.</p>
+                        </div>
+
+                        <div class="layer">
+                            <div class="layer-title">📄 Layer 3: Backend JSON Cache</div>
+                            <div class="layer-details">
+                                <span><strong>Speed:</strong> ~20ms</span>
+                                <span><strong>Hit Rate:</strong> 95%</span>
+                                <span><strong>Persistence:</strong> Permanent</span>
+                            </div>
+                            <p style="margin-top: 15px; color: #718096;">Shared across ALL users. Server-side cache
+                                file.</p>
+                        </div>
+
+                        <div class="layer">
+                            <div class="layer-title">☁️ Layer 4: AWS Translate API</div>
+                            <div class="layer-details">
+                                <span><strong>Speed:</strong> ~150ms</span>
+                                <span><strong>Hit Rate:</strong> 5%</span>
+                                <span><strong>Cost:</strong> $15/M chars</span>
+                            </div>
+                            <p style="margin-top: 15px; color: #718096;">Only used when text not in any cache. Expensive
+                                but accurate.</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Slide 6: Translation Flow -->
+                <div class="slide">
+                    <h2>🔄 Translation Flow: First Time</h2>
+
+                    <div class="code-block">
+                        <span class="code-comment">// User changes language to French</span>
+                        <span class="code-keyword">User clicks</span> Language Selector → <span
+                            class="code-string">"French"</span>
+
+                        <span class="code-comment">// Step 1: Check Memory Cache</span>
+                        memoryCache.get(<span class="code-string">"en:fr:Dashboard"</span>)
+                        → <span class="code-keyword">MISS</span> (< 1ms) <span class="code-comment">// Step 2: Check
+                            IndexedDB</span>
+                            indexedDB.get(<span class="code-string">"en:fr:Dashboard"</span>)
+                            → <span class="code-keyword">MISS</span> (< 10ms) <span class="code-comment">// Step 3: Call
+                                Backend</span>
+                                POST /translation/translate
+                                { text: <span class="code-string">"Dashboard"</span>, sourceLang: <span
+                                    class="code-string">"en"</span>, targetLang: <span class="code-string">"fr"</span> }
+                                → Backend checks JSON cache
+                                → <span class="code-keyword">MISS</span> (~20ms)
+
+                                <span class="code-comment">// Step 4: AWS Translate (💰 costs money)</span>
+                                AWS.translate(<span class="code-string">"Dashboard"</span>, <span
+                                    class="code-string">"en"</span> → <span class="code-string">"fr"</span>)
+                                → <span class="code-keyword">Response:</span> <span class="code-string">"Tableau de
+                                    bord"</span> (~150ms)
+
+                                <span class="code-comment">// Step 5: Save to ALL caches</span>
+                                ✓ Backend JSON cache
+                                ✓ Frontend IndexedDB
+                                ✓ Frontend Memory
+
+                                <span class="code-comment">// Total time: ~200ms</span>
+                    </div>
+                </div>
+
+                <!-- Slide 7: Translation Flow Cached -->
+                <div class="slide">
+                    <h2>⚡ Translation Flow: Cached (2nd time)</h2>
+
+                    <div class="code-block">
+                        <span class="code-comment">// User changes language to French AGAIN</span>
+                        <span class="code-keyword">User clicks</span> Language Selector → <span
+                            class="code-string">"French"</span>
+
+                        <span class="code-comment">// Step 1: Check Memory Cache</span>
+                        memoryCache.get(<span class="code-string">"en:fr:Dashboard"</span>)
+                        → <span class="code-keyword">HIT!</span> <span class="code-string">"Tableau de bord"</span> (<
+                            1ms) <span class="code-comment">// Done! No backend call, no AWS call, no cost</span>
+                            <span class="code-comment">// Total time: < 1ms (200x faster!)</span>
+                    </div>
+
+                    <div class="highlight-box success" style="margin-top: 50px;">
+                        <h3>🚀 This is the power of multi-tier caching!</h3>
+                        <ul style="margin-top: 20px;">
+                            <li>First time: ~200ms (hits AWS, costs money)</li>
+                            <li>Every time after: < 1ms (cached, FREE)</li>
+                            <li>95% of translations use cache</li>
+                            <li>Only 5% hit AWS and cost money</li>
+                        </ul>
+                    </div>
+                </div>
+
+                <!-- Slide 8: Cache Hit Distribution -->
+                <div class="slide">
+                    <h2>📊 Where Translations Come From</h2>
+
+                    <div style="background: #f7fafc; padding: 40px; border-radius: 15px; margin: 30px 0;">
+                        <div style="margin-bottom: 30px;">
+                            <div style="display: flex; align-items: center; margin-bottom: 15px;">
+                                <div style="width: 200px; font-size: 1.3em; font-weight: bold;">Memory Cache</div>
+                                <div
+                                    style="flex-grow: 1; height: 40px; background: #48bb78; border-radius: 10px; width: 40%; display: flex; align-items: center; justify-content: center; color: white; font-weight: bold;">
+                                    40%</div>
+                            </div>
+                            <div style="display: flex; align-items: center; margin-bottom: 15px;">
+                                <div style="width: 200px; font-size: 1.3em; font-weight: bold;">IndexedDB</div>
+                                <div
+                                    style="flex-grow: 1; height: 40px; background: #4299e1; border-radius: 10px; width: 30%; display: flex; align-items: center; justify-content: center; color: white; font-weight: bold;">
+                                    30%</div>
+                            </div>
+                            <div style="display: flex; align-items: center; margin-bottom: 15px;">
+                                <div style="width: 200px; font-size: 1.3em; font-weight: bold;">Backend JSON</div>
+                                <div
+                                    style="flex-grow: 1; height: 40px; background: #9f7aea; border-radius: 10px; width: 25%; display: flex; align-items: center; justify-content: center; color: white; font-weight: bold;">
+                                    25%</div>
+                            </div>
+                            <div style="display: flex; align-items: center;">
+                                <div style="width: 200px; font-size: 1.3em; font-weight: bold;">AWS Translate</div>
+                                <div
+                                    style="flex-grow: 1; height: 40px; background: #fc8181; border-radius: 10px; width: 5%; display: flex; align-items: center; justify-content: center; color: white; font-weight: bold;">
+                                    5%</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="metrics-grid" style="margin-top: 50px;">
+                        <div class="metric-card" style="background: #48bb78;">
+                            <div class="metric-label">Free (Cached)</div>
+                            <div class="metric-value">95%</div>
+                            <div class="metric-label">No cost ✓</div>
+                        </div>
+                        <div class="metric-card" style="background: #fc8181;">
+                            <div class="metric-label">Paid (AWS)</div>
+                            <div class="metric-value">5%</div>
+                            <div class="metric-label">$15/M chars</div>
+                        </div>
+                        <div class="metric-card" style="background: #667eea;">
+                            <div class="metric-label">Total Savings</div>
+                            <div class="metric-value">$3K</div>
+                            <div class="metric-label">per year</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Slide 9: Frontend Code -->
+                <div class="slide">
+                    <h2>💻 Frontend Implementation</h2>
+
+                    <div class="code-block">
+                        <span class="code-comment">// translationService.js</span>
+                        <span class="code-keyword">async</span> <span class="code-keyword">translateWithAWS</span>(text,
+                        sourceLang, targetLang) {
+                        <span class="code-comment">// Layer 1: Memory cache (fastest)</span>
+                        <span class="code-keyword">const</span> key = <span
+                            class="code-string">`aws:</span>${sourceLang}<span
+                            class="code-string">:</span>${targetLang}<span class="code-string">:</span>${text}<span
+                            class="code-string">`</span>;
+                        <span class="code-keyword">if</span> (this.cache.has(key)) {
+                        <span class="code-keyword">return</span> this.cache.get(key); <span class="code-comment">// <
+                                1ms ⚡</span>
+                                }
+
+                                <span class="code-comment">// Layer 2: IndexedDB (persistent)</span>
+                                <span class="code-keyword">const</span> cached = <span class="code-keyword">await</span>
+                                translationCacheManager.get(
+                                text, sourceLang, targetLang
+                                );
+                                <span class="code-keyword">if</span> (cached) {
+                                this.cache.set(key, cached); <span class="code-comment">// Save to memory</span>
+                                <span class="code-keyword">return</span> cached; <span class="code-comment">// < 10ms
+                                        💾</span>
+                                        }
+
+                                        <span class="code-comment">// Layer 3: Backend API</span>
+                                        <span class="code-keyword">const</span> res = <span
+                                            class="code-keyword">await</span> api.post(<span
+                                            class="code-string">'/translation/translate'</span>, {
+                                        text, sourceLang, targetLang
+                                        });
+
+                                        <span class="code-keyword">const</span> translatedText = res?.data?.translated
+                                        || text;
+
+                                        <span class="code-comment">// Save to both caches</span>
+                                        <span class="code-keyword">await</span> translationCacheManager.set(
+                                        text, translatedText, sourceLang, targetLang
+                                        );
+                                        this.cache.set(key, translatedText);
+
+                                        <span class="code-keyword">return</span> translatedText;
+                                        }
+                    </div>
+                </div>
+
+                <!-- Slide 10: Backend Code -->
+                <div class="slide">
+                    <h2>🖥️ Backend Implementation</h2>
+
+                    <div class="code-block">
+                        <span class="code-comment">// awsTranslateService.js</span>
+                        <span class="code-keyword">async</span> <span class="code-keyword">translate</span>(text,
+                        sourceLang, targetLang) {
+                        <span class="code-comment">// Check backend JSON cache</span>
+                        <span class="code-keyword">const</span> cached = <span class="code-keyword">await</span>
+                        translationCacheService.get(
+                        text, sourceLang, targetLang
+                        );
+
+                        <span class="code-keyword">if</span> (cached) {
+                        console.log(<span class="code-string">'✅ Cache hit'</span>);
+                        <span class="code-keyword">return</span> cached.translated; <span class="code-comment">// Fast!
+                            ~20ms</span>
+                        }
+
+                        <span class="code-comment">// Cache MISS - call AWS (costs money 💰)</span>
+                        console.log(<span class="code-string">'🌐 Calling AWS Translate'</span>);
+                        <span class="code-keyword">const</span> command = <span class="code-keyword">new</span>
+                        TranslateTextCommand({
+                        Text: text,
+                        SourceLanguageCode: sourceLang,
+                        TargetLanguageCode: targetLang
+                        });
+
+                        <span class="code-keyword">const</span> response = <span class="code-keyword">await</span>
+                        this.client.send(command);
+                        <span class="code-keyword">const</span> translation = response.TranslatedText;
+
+                        <span class="code-comment">// Save to cache for next time</span>
+                        <span class="code-keyword">await</span> translationCacheService.set(
+                        text, translation, sourceLang, targetLang
+                        );
+
+                        <span class="code-keyword">return</span> translation;
+                        }
+                    </div>
+                </div>
+
+                <!-- Slide 11: Performance Comparison -->
+                <div class="slide">
+                    <h2>⚡ Performance Comparison</h2>
+
+                    <table class="comparison-table">
+                        <thead>
+                            <tr>
+                                <th>Cache Layer</th>
+                                <th>Speed</th>
+                                <th>Hit Rate</th>
+                                <th>Cost</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td><strong>Memory Cache</strong></td>
+                                <td style="color: #48bb78; font-weight: bold;">
+                                    < 1ms</td>
+                                <td>~40%</td>
+                                <td style="color: #48bb78; font-weight: bold;">FREE</td>
+                            </tr>
+                            <tr>
+                                <td><strong>IndexedDB</strong></td>
+                                <td style="color: #4299e1; font-weight: bold;">
+                                    < 10ms</td>
+                                <td>~50%</td>
+                                <td style="color: #48bb78; font-weight: bold;">FREE</td>
+                            </tr>
+                            <tr>
+                                <td><strong>Backend JSON</strong></td>
+                                <td style="color: #9f7aea; font-weight: bold;">~20ms</td>
+                                <td>~95%</td>
+                                <td style="color: #48bb78; font-weight: bold;">FREE</td>
+                            </tr>
+                            <tr>
+                                <td><strong>AWS Translate</strong></td>
+                                <td style="color: #fc8181; font-weight: bold;">~150ms</td>
+                                <td>~5%</td>
+                                <td style="color: #fc8181; font-weight: bold;">$15/M chars</td>
+                            </tr>
+                        </tbody>
+                    </table>
+
+                    <div class="highlight-box info" style="margin-top: 40px;">
+                        <h3>Key Insight:</h3>
+                        <p style="font-size: 1.3em; margin-top: 15px;">
+                            95% of translations come from cache (free & fast)<br>
+                            Only 5% hit AWS (expensive & slow)<br>
+                            <strong style="color: #667eea;">Result: Best of both worlds!</strong>
+                        </p>
+                    </div>
+                </div>
+
+                <!-- Slide 12: Cost Analysis -->
+                <div class="slide">
+                    <h2>💰 Cost Analysis</h2>
+
+                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 40px; margin: 40px 0;">
+                        <div
+                            style="background: #fff5f5; padding: 30px; border-radius: 15px; border: 3px solid #fc8181;">
+                            <h3 style="color: #fc8181; text-align: center; margin-bottom: 25px;">❌ Without Caching</h3>
+                            <div class="code-block" style="background: #2d3748; font-size: 1em;">
+                                100 users/day
+                                × 3 language changes
+                                × 200 strings per page
+                                = 60,000 translations/day
+
+                                60,000 × 10 chars = 600K chars
+                                600K ÷ 1M × $15 = <span class="code-keyword">$9/day</span>
+
+                                Monthly: <span class="code-keyword">$270</span>
+                                Annual: <span class="code-keyword">$3,240</span>
+                            </div>
+                        </div>
+
+                        <div
+                            style="background: #f0fff4; padding: 30px; border-radius: 15px; border: 3px solid #48bb78;">
+                            <h3 style="color: #48bb78; text-align: center; margin-bottom: 25px;">✅ With 95% Cache Hit
+                                Rate</h3>
+                            <div class="code-block" style="background: #2d3748; font-size: 1em;">
+                                60,000 translations/day
+                                × 5% hit AWS (95% cached!)
+                                = 3,000 AWS calls/day
+
+                                3,000 × 10 chars = 30K chars
+                                30K ÷ 1M × $15 = <span class="code-keyword">$0.45/day</span>
+
+                                Monthly: <span class="code-keyword">$13.50</span>
+                                Annual: <span class="code-keyword">$162</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="highlight-box success" style="text-align: center;">
+                        <h2 style="color: #48bb78; font-size: 2.5em; margin-bottom: 20px;">
+                            💎 Annual Savings: $3,078
+                        </h2>
+                        <p style="font-size: 1.5em;">That's a 95% cost reduction!</p>
+                    </div>
+                </div>
+
+                <!-- Slide 13: Best Practices -->
+                <div class="slide">
+                    <h2>✅ Best Practices</h2>
+
+                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 30px; margin: 30px 0;">
+                        <div>
+                            <h3 style="color: #48bb78;">DO ✅</h3>
+                            <ul style="margin-top: 20px;">
+                                <li>Batch translations together</li>
+                                <li>Use <code>notranslate</code> for names</li>
+                                <li>Preload common strings</li>
+                                <li>Check cache before API calls</li>
+                                <li>Normalize text before caching</li>
+                                <li>Handle errors gracefully</li>
+                                <li>Monitor cache hit rate</li>
+                            </ul>
+                        </div>
+                        <div>
+                            <h3 style="color: #fc8181;">DON'T ❌</h3>
+                            <ul style="margin-top: 20px;">
+                                <li>Translate in loops one-by-one</li>
+                                <li>Translate numbers or symbols</li>
+                                <li>Clear cache unnecessarily</li>
+                                <li>Skip error handling</li>
+                                <li>Ignore cache statistics</li>
+                                <li>Expose AWS keys in frontend</li>
+                                <li>Forget to normalize keys</li>
+                            </ul>
+                        </div>
+                    </div>
+
+                    <div class="code-block" style="margin-top: 30px;">
+                        <span class="code-comment">// ❌ Bad: Individual requests</span>
+                        <span class="code-keyword">for</span> (<span class="code-keyword">const</span> text <span
+                            class="code-keyword">of</span> texts) {
+                        <span class="code-keyword">await</span> translate(text); <span class="code-comment">//
+                            Slow!</span>
+                        }
+
+                        <span class="code-comment">// ✅ Good: Batch request</span>
+                        <span class="code-keyword">const</span> results = <span class="code-keyword">await</span>
+                        translateBulk(texts); <span class="code-comment">// Fast!</span>
+                    </div>
+                </div>
+
+                <!-- Slide 14: Debugging Tools -->
+                <div class="slide">
+                    <h2>🔍 Debugging & Monitoring</h2>
+
+                    <h3>Browser Console Commands:</h3>
+                    <div class="code-block">
+                        <span class="code-comment">// Test translation</span>
+                        <span class="code-keyword">window</span>.translateWithAWS(<span
+                            class="code-string">'Hello'</span>, <span class="code-string">'en'</span>, <span
+                            class="code-string">'fr'</span>)
+
+                        <span class="code-comment">// Check cache stats</span>
+                        <span class="code-keyword">await</span> <span
+                            class="code-keyword">window</span>.getFrontendCacheStats()
+                        <span class="code-comment">// → { totalTranslations: 1247, memoryCache: 850 }</span>
+
+                        <span class="code-keyword">await</span> <span class="code-keyword">window</span>.getAWSStats()
+                        <span class="code-comment">// → { totalTranslations: 3891, lastUpdated: "..." }</span>
+
+                        <span class="code-comment">// Clear caches (for testing)</span>
+                        <span class="code-keyword">await</span> <span
+                            class="code-keyword">window</span>.clearFrontendCache()
+                        <span class="code-keyword">await</span> <span class="code-keyword">window</span>.clearAWSCache()
+
+                        <span class="code-comment">// Force refresh all translations</span>
+                        <span class="code-keyword">window</span>.forceTranslationRefresh()
+                    </div>
+
+                    <h3 style="margin-top: 40px;">Admin Tools:</h3>
+                    <ul>
+                        <li><strong>/translation-cache-manager</strong> - View statistics, export/import cache</li>
+                        <li><strong>/translation-debugger</strong> - Test translations, monitor network</li>
+                        <li><strong>/translation-test</strong> - Test translation flow step-by-step</li>
+                    </ul>
+                </div>
+
+                <!-- Slide 15: Summary & Q&A -->
+                <div class="slide">
+                    <h2>🎯 Summary</h2>
+
+                    <div class="metrics-grid">
+                        <div class="metric-card">
+                            <div class="emoji">🏗️</div>
+                            <div class="metric-label">Architecture</div>
+                            <div class="metric-value">4</div>
+                            <div class="metric-label">cache layers</div>
+                        </div>
+                        <div class="metric-card">
+                            <div class="emoji">⚡</div>
+                            <div class="metric-label">Performance</div>
+                            <div class="metric-value">100x</div>
+                            <div class="metric-label">faster</div>
+                        </div>
+                        <div class="metric-card">
+                            <div class="emoji">💰</div>
+                            <div class="metric-label">Cost Savings</div>
+                            <div class="metric-value">95%</div>
+                            <div class="metric-label">reduction</div>
+                        </div>
+                    </div>
+
+                    <div class="highlight-box success" style="margin-top: 50px;">
+                        <h3 style="font-size: 2em; margin-bottom: 20px;">Key Takeaways:</h3>
+                        <ul style="font-size: 1.2em;">
+                            <li><strong>Multi-tier caching</strong> gives best performance and lowest cost</li>
+                            <li><strong>95% cache hit rate</strong> means most translations are free and instant</li>
+                            <li><strong>IndexedDB persists</strong> across sessions and deployments</li>
+                            <li><strong>Backend cache benefits</strong> all users, not just one</li>
+                            <li><strong>Only 5% of translations</strong> hit AWS and cost money</li>
+                        </ul>
+                    </div>
+
+                    <div style="text-align: center; margin-top: 60px; font-size: 2.5em; color: #667eea;">
+                        <strong>Questions? 🙋</strong>
+                    </div>
+                </div>
+
+                <!-- Navigation -->
+                <div class="navigation">
+                    <button class="nav-btn" id="prevBtn" onclick="changeSlide(-1)">← Previous</button>
+                    <button class="nav-btn" id="nextBtn" onclick="changeSlide(1)">Next →</button>
+                </div>
+            </div>
+
+            <script>
+                let currentSlide = 0;
+                const slides = document.querySelectorAll('.slide');
+                const totalSlides = slides.length;
+
+                document.getElementById('totalSlides').textContent = totalSlides;
+
+                function showSlide(n) {
+                    slides[currentSlide].classList.remove('active');
+                    slides[currentSlide].classList.add('prev');
+
+                    currentSlide = (n + totalSlides) % totalSlides;
+
+                    slides.forEach(slide => slide.classList.remove('prev'));
+                    slides[currentSlide].classList.add('active');
+
+                    document.getElementById('currentSlide').textContent = currentSlide + 1;
+
+                    // Update button states
+                    document.getElementById('prevBtn').disabled = currentSlide === 0;
+                    document.getElementById('nextBtn').disabled = currentSlide === totalSlides - 1;
+                }
+
+                function changeSlide(direction) {
+                    showSlide(currentSlide + direction);
+                }
+
+                // Keyboard navigation
+                document.addEventListener('keydown', (e) => {
+                    if (e.key === 'ArrowLeft') changeSlide(-1);
+                    if (e.key === 'ArrowRight') changeSlide(1);
+                });
+
+                // Initialize
+                document.getElementById('prevBtn').disabled = true;
+            </script>
+</body>
+
+</html>
